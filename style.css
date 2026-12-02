@@ -422,6 +422,12 @@ a { color: inherit; }
   font-variant-numeric: tabular-nums;
 }
 
+.floor-badge__unit {
+  margin-left: -3px;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
 .floor-list {
   display: flex;
   flex-direction: column;
