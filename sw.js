@@ -1,12 +1,12 @@
 /* 사무실 — service worker
    앱 껍데기는 캐시에서 먼저 주고, data.json 은 항상 네트워크를 먼저 봅니다. */
 
-var CACHE = 'mmh-shell-v2';
+var CACHE = 'mmh-shell-v3';
 var SHELL = [
   './',
   './index.html',
-  './style.css?v=2',
-  './app.js?v=2',
+  './style.css?v=3',
+  './app.js?v=3',
   './manifest.json',
   './office-building.webp',
   './icon.svg',

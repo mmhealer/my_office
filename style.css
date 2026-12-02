@@ -225,7 +225,14 @@ a { color: inherit; }
   max-width: 480px;
   margin: 0 auto;
   padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 20px);
-  animation: fadeup .34s ease both;
+  animation: fadein .34s ease both;
+}
+
+/* .app 은 transform 을 쓰지 않습니다. transform 이 있으면 그 안의 position:fixed
+   탭바가 화면이 아니라 .app 박스를 기준으로 놓여 내려가 버립니다. */
+@keyframes fadein {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes fadeup {
