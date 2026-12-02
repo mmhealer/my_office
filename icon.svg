@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="사무실 아이콘">
+  <rect width="512" height="512" rx="112" fill="#F3EADB"/>
+  <ellipse cx="256" cy="424" rx="140" ry="14" fill="#E6DAC7"/>
+  <rect x="120" y="170" width="272" height="240" rx="26" fill="#FFFFFF" stroke="#DDCFBA" stroke-width="6"/>
+  <path d="M120 196a26 26 0 0 1 26-26h220a26 26 0 0 1 26 26v46H120z" fill="#93A78F"/>
+  <rect x="150" y="192" width="212" height="5" rx="2.5" fill="#A9BCA5"/>
+  <rect x="166" y="262" width="68" height="56" rx="10" fill="#E3EBDF"/>
+  <rect x="278" y="262" width="68" height="56" rx="10" fill="#E8AEB7"/>
+  <rect x="150" y="340" width="66" height="56" rx="10" fill="#EFE7DA"/>
+  <rect x="296" y="340" width="66" height="56" rx="10" fill="#EFE7DA"/>
+  <rect x="232" y="340" width="48" height="70" rx="10" fill="#E3D2B8"/>
+  <circle cx="268" cy="376" r="3.4" fill="#B9A88D"/>
+  <path d="M256 170c-3-24 4-40 26-48 4 24-6 41-26 48z" fill="#8FA089"/>
+  <path d="M256 170c-1-18 2-32 14-42" fill="none" stroke="#6E7F6B" stroke-width="5" stroke-linecap="round"/>
+</svg>

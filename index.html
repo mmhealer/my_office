@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>사무실</title>
+<meta name="description" content="정연님의 비공개 대시보드">
+<meta name="theme-color" content="#F7F3EC">
+<meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="사무실">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+
+<!-- ───────────── 잠금 화면 ───────────── -->
+<div class="lock" id="lockScreen">
+  <div class="lock__inner">
+    <div class="lock__mark" aria-hidden="true">
+      <svg viewBox="0 0 64 64" width="64" height="64">
+        <rect width="64" height="64" rx="18" fill="#F3EADB"/>
+        <rect x="16" y="20" width="32" height="30" rx="4" fill="#FFFFFF" stroke="#DCCFBB" stroke-width="1.4"/>
+        <path d="M16 24a4 4 0 0 1 4-4h24a4 4 0 0 1 4 4v5H16z" fill="#93A78F"/>
+        <rect x="22" y="34" width="8" height="7" rx="1.6" fill="#E7DFD2"/>
+        <rect x="34" y="34" width="8" height="7" rx="1.6" fill="#E8AEB7"/>
+        <rect x="22" y="44" width="8" height="6" rx="1.6" fill="#E7DFD2"/>
+        <rect x="34" y="44" width="8" height="6" rx="1.6" fill="#E7DFD2"/>
+      </svg>
+    </div>
+    <p class="lock__eyebrow">몸앤맘힐러 · 비공개</p>
+    <h1 class="lock__title">PIN 6자리를 입력해 주세요</h1>
+    <p class="lock__sub">이 화면은 정연님만 보는 사무실입니다.</p>
+
+    <div class="lock__dots" id="pinDots" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+    <p class="lock__msg" id="pinMsg" role="status" aria-live="polite"></p>
+
+    <div class="keypad" id="keypad" role="group" aria-label="숫자 키패드">
+      <button type="button" class="key" data-key="1">1</button>
+      <button type="button" class="key" data-key="2">2</button>
+      <button type="button" class="key" data-key="3">3</button>
+      <button type="button" class="key" data-key="4">4</button>
+      <button type="button" class="key" data-key="5">5</button>
+      <button type="button" class="key" data-key="6">6</button>
+      <button type="button" class="key" data-key="7">7</button>
+      <button type="button" class="key" data-key="8">8</button>
+      <button type="button" class="key" data-key="9">9</button>
+      <span class="key key--blank" aria-hidden="true"></span>
+      <button type="button" class="key" data-key="0">0</button>
+      <button type="button" class="key key--del" data-key="del" aria-label="한 자리 지우기">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9L2.8 12.6a1 1 0 0 1 0-1.2L9 5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M12 9.5l5 5M17 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+
+    <p class="lock__foot">앱을 닫으면 잠금이 다시 걸립니다. 오른쪽 위 잠금 버튼으로 바로 잠글 수 있습니다.</p>
+  </div>
+</div>
+
+<!-- ───────────── 앱 ───────────── -->
+<div class="app" id="app" hidden>
+
+  <header class="topbar">
+    <div class="topbar__text">
+      <p class="topbar__date" id="todayLabel"></p>
+      <h1 class="topbar__title" id="greeting">정연님</h1>
+    </div>
+    <div class="topbar__actions">
+      <button type="button" class="iconbtn" id="btnRefresh" aria-label="새로고침" title="새로고침">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path d="M20 12a8 8 0 1 1-2.4-5.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          <path d="M20 4v4.6h-4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <button type="button" class="iconbtn" id="btnLock" aria-label="잠금" title="잠금">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <rect x="5" y="10.5" width="14" height="9.5" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.7"/>
+          <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <!-- ── 탭 1: 대시보드 ── -->
+    <section class="view" id="view-dashboard">
+
+      <div class="summary" aria-label="요약">
+        <div class="summary__cell">
+          <span class="summary__num" id="sumToday">0</span>
+          <span class="summary__label">오늘 일정</span>
+        </div>
+        <span class="summary__line" aria-hidden="true"></span>
+        <div class="summary__cell">
+          <span class="summary__num" id="sumTodo">0</span>
+          <span class="summary__label">남은 할 일</span>
+        </div>
+        <span class="summary__line" aria-hidden="true"></span>
+        <div class="summary__cell">
+          <span class="summary__num" id="sumDeadline">0</span>
+          <span class="summary__label">다가오는 마감</span>
+        </div>
+      </div>
+
+      <section class="card" aria-labelledby="h-sched">
+        <h2 class="card__title" id="h-sched">오늘 일정과 다가오는 마감</h2>
+        <ul class="sched" id="scheduleList"></ul>
+      </section>
+
+      <section class="card" aria-labelledby="h-todo">
+        <div class="card__head">
+          <h2 class="card__title" id="h-todo">해야 할 일</h2>
+          <span class="card__meta" id="todoProgress"></span>
+        </div>
+        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="todoBarWrap">
+          <i id="todoBar"></i>
+        </div>
+        <ul class="todos" id="todoList"></ul>
+        <form class="todoform" id="todoForm" autocomplete="off">
+          <input class="todoform__input" id="todoInput" type="text" maxlength="60" placeholder="할 일 추가" aria-label="할 일 추가">
+          <button class="todoform__btn" type="submit">추가</button>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="h-mail">
+        <h2 class="card__title" id="h-mail">최근 중요 메일</h2>
+        <ul class="mails" id="mailList"></ul>
+      </section>
+
+      <section class="card" aria-labelledby="h-contact">
+        <h2 class="card__title" id="h-contact">연락처</h2>
+        <ul class="contacts" id="contactList"></ul>
+        <p class="card__note" id="contactNote"></p>
+      </section>
+
+      <p class="stamp" id="stamp"></p>
+    </section>
+
+    <!-- ── 탭 2: 우리 사무실 ── -->
+    <section class="view" id="view-office" hidden>
+      <div class="offbar" aria-label="사무실 요약">
+        <div class="offbar__cell">
+          <span class="offbar__label">오늘 일정</span>
+          <b class="offbar__num" id="offToday">0</b>
+        </div>
+        <div class="offbar__cell">
+          <span class="offbar__label">남은 할 일</span>
+          <b class="offbar__num" id="offTodo">0</b>
+        </div>
+      </div>
+
+      <div class="building">
+        <div class="building__roof">
+          <span class="building__leaf" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18">
+              <path d="M20 4C11 4 5 8.5 5 16c0 2 .6 3.6.6 3.6S8 9 20 4z" fill="#8FA089"/>
+              <path d="M4 21c0-5 3-9 8-11" fill="none" stroke="#6E7F6B" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="building__name">니니코 AI 오피스</span>
+        </div>
+
+        <button type="button" class="floor floor--3" data-floor="3" aria-haspopup="dialog">
+          <span class="floor__bar">
+            <span class="floor__no">3F</span>
+            <span class="floor__name">일정·기획실</span>
+            <span class="floor__stat">오늘 <b id="floor3Count">0</b> · 할 일 <b id="floor3Todo">0</b></span>
+          </span>
+          <svg class="floor__art" viewBox="0 0 320 124" role="img" aria-label="3층 일정·기획실. 주주가 책상에서 달력과 브리핑 보드를 살피고, 기획 도우미가 서류를 들고 있습니다.">
+            <rect width="320" height="124" fill="#FCF8F1"/>
+            <rect y="106" width="320" height="6" fill="#F4EBDD"/>
+            <rect y="112" width="320" height="12" fill="#EDE1CE"/>
+
+            <!-- 벽 달력 -->
+            <g>
+              <rect x="16" y="14" width="82" height="60" rx="5" fill="#FFFFFF" stroke="#E6DCCB"/>
+              <path d="M21 14h72a5 5 0 0 1 5 5v10H16V19a5 5 0 0 1 5-5z" fill="#8FA089"/>
+              <circle cx="38" cy="14" r="2.2" fill="#6E7F6B"/>
+              <circle cx="76" cy="14" r="2.2" fill="#6E7F6B"/>
+              <g fill="#E7DFD2">
+                <rect x="26" y="36" width="9" height="7" rx="2"/><rect x="42" y="36" width="9" height="7" rx="2"/><rect x="58" y="36" width="9" height="7" rx="2"/><rect x="74" y="36" width="9" height="7" rx="2"/>
+                <rect x="26" y="49" width="9" height="7" rx="2"/><rect x="42" y="49" width="9" height="7" rx="2"/><rect x="74" y="49" width="9" height="7" rx="2"/>
+                <rect x="26" y="62" width="9" height="7" rx="2"/><rect x="42" y="62" width="9" height="7" rx="2"/><rect x="58" y="62" width="9" height="7" rx="2"/><rect x="74" y="62" width="9" height="7" rx="2"/>
+              </g>
+              <rect x="57" y="48" width="12" height="9" rx="2.5" fill="#E8AEB7"/>
+            </g>
+
+            <!-- 시계 -->
+            <g>
+              <circle cx="176" cy="30" r="12" fill="#FFFFFF" stroke="#E0D5C4"/>
+              <path d="M176 22v8l5 3" fill="none" stroke="#8B8577" stroke-width="1.5" stroke-linecap="round"/>
+            </g>
+
+            <!-- 브리핑 보드 -->
+            <g>
+              <rect x="228" y="8" width="80" height="54" rx="4" fill="#F3E7D6" stroke="#E4D3B9"/>
+              <rect x="238" y="15" width="22" height="19" rx="2" fill="#FBF4E8" stroke="#E6D8C1" transform="rotate(-4 249 24)"/>
+              <rect x="264" y="17" width="22" height="19" rx="2" fill="#DBE5D7" transform="rotate(3 275 26)"/>
+              <rect x="252" y="38" width="22" height="15" rx="2" fill="#F1DACB" transform="rotate(-2 263 45)"/>
+              <circle cx="249" cy="14" r="1.6" fill="#C9B79C"/><circle cx="275" cy="16" r="1.6" fill="#C9B79C"/>
+            </g>
+
+            <!-- 책상 -->
+            <g>
+              <rect x="112" y="76" width="140" height="7" rx="3" fill="#E3D0B0"/>
+              <rect x="120" y="83" width="5" height="24" rx="2" fill="#DCC7A6"/>
+              <rect x="239" y="83" width="5" height="24" rx="2" fill="#DCC7A6"/>
+              <rect x="190" y="52" width="36" height="22" rx="3" fill="#F7F2E8" stroke="#DED4C3"/>
+              <rect x="194" y="56" width="28" height="3" rx="1.5" fill="#CBD7C7"/>
+              <rect x="194" y="62" width="20" height="3" rx="1.5" fill="#E3DCCF"/>
+              <rect x="186" y="74" width="44" height="3.5" rx="1.7" fill="#DDD3C2"/>
+            </g>
+
+            <!-- 주주 -->
+            <g class="char">
+              <path d="M148 40c8 0 13 5.5 13 13v13c0 8-5 12-13 12s-13-4-13-12V53c0-7.5 5-13 13-13z" fill="#EBAFBA"/>
+              <path d="M148 40c-1-6 1-10 7-12 1 6-1 10-7 12z" fill="#93A78F"/>
+              <circle cx="143" cy="54" r="1.9" fill="#463B38"/><circle cx="153" cy="54" r="1.9" fill="#463B38"/>
+              <path d="M145 60c2 2 4 2 6 0" stroke="#463B38" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+              <g stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.95">
+                <path d="M141.5 66h13"/>
+                <path d="M154.5 66L143.5 73.5"/>
+                <path d="M141 73.5h14"/>
+              </g>
+            </g>
+
+            <!-- 기획 도우미 -->
+            <g class="char char--b">
+              <path d="M268 62c7 0 11 4.6 11 10.6v24c0 6-4 9-11 9s-11-3-11-9v-24c0-6 4-10.6 11-10.6z" fill="#E4D3B8"/>
+              <circle cx="264" cy="75" r="1.7" fill="#4A4038"/><circle cx="272" cy="75" r="1.7" fill="#4A4038"/>
+              <path d="M266 80c1.6 1.6 3.4 1.6 5 0" stroke="#4A4038" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+              <rect x="261" y="87" width="14" height="9" rx="2" fill="#FBF6EC" stroke="#DBCDBA"/>
+              <rect x="264" y="89.5" width="8" height="1.6" rx="0.8" fill="#9EAE9A"/>
+              <rect x="264" y="92.5" width="5" height="1.6" rx="0.8" fill="#D6C9B8"/>
+            </g>
+          </svg>
+        </button>
+
+        <button type="button" class="floor floor--2" data-floor="2" aria-haspopup="dialog">
+          <span class="floor__bar">
+            <span class="floor__no">2F</span>
+            <span class="floor__name">서류·강의실</span>
+            <span class="floor__stat">남은 할 일 <b id="floor2Count">0</b></span>
+          </span>
+          <svg class="floor__art" viewBox="0 0 320 124" role="img" aria-label="2층 서류·강의실. 서류 도우미가 책상에서 도서관 서류와 교안을 정리하고 있습니다.">
+            <rect width="320" height="124" fill="#FBF7F0"/>
+            <rect y="106" width="320" height="6" fill="#F3EADC"/>
+            <rect y="112" width="320" height="12" fill="#EBDFCD"/>
+
+            <!-- 책장 -->
+            <g>
+              <rect x="12" y="12" width="76" height="94" rx="4" fill="#F0E2CB" stroke="#E0CDAF"/>
+              <rect x="16" y="40" width="68" height="4" rx="2" fill="#E0CDAF"/>
+              <rect x="16" y="70" width="68" height="4" rx="2" fill="#E0CDAF"/>
+              <rect x="16" y="98" width="68" height="4" rx="2" fill="#E0CDAF"/>
+              <g>
+                <rect x="21" y="24" width="6" height="16" rx="1.5" fill="#9FB09A"/>
+                <rect x="29" y="21" width="7" height="19" rx="1.5" fill="#E8AEB7"/>
+                <rect x="38" y="26" width="6" height="14" rx="1.5" fill="#E4D3B8"/>
+                <rect x="46" y="22" width="8" height="18" rx="1.5" fill="#C7A98A"/>
+                <rect x="56" y="25" width="6" height="15" rx="1.5" fill="#9FB09A"/>
+                <rect x="64" y="23" width="7" height="17" rx="1.5" fill="#E4D3B8"/>
+                <rect x="73" y="27" width="6" height="13" rx="1.5" fill="#B9C6B4"/>
+              </g>
+              <g>
+                <rect x="21" y="54" width="7" height="16" rx="1.5" fill="#E4D3B8"/>
+                <rect x="30" y="52" width="6" height="18" rx="1.5" fill="#9FB09A"/>
+                <rect x="38" y="56" width="8" height="14" rx="1.5" fill="#D9BFA6"/>
+                <rect x="48" y="53" width="6" height="17" rx="1.5" fill="#E8AEB7"/>
+                <rect x="56" y="57" width="7" height="13" rx="1.5" fill="#B9C6B4"/>
+                <rect x="65" y="54" width="6" height="16" rx="1.5" fill="#9FB09A"/>
+              </g>
+              <g>
+                <rect x="22" y="84" width="8" height="14" rx="1.5" fill="#C7A98A"/>
+                <rect x="32" y="82" width="6" height="16" rx="1.5" fill="#B9C6B4"/>
+                <rect x="40" y="85" width="7" height="13" rx="1.5" fill="#E4D3B8"/>
+                <rect x="49" y="83" width="6" height="15" rx="1.5" fill="#E8AEB7"/>
+                <rect x="57" y="86" width="6" height="12" rx="1.5" fill="#9FB09A"/>
+              </g>
+            </g>
+
+            <!-- 강의 보드 -->
+            <g>
+              <rect x="104" y="12" width="108" height="38" rx="3" fill="#FFFFFF" stroke="#DFD5C4"/>
+              <rect x="112" y="20" width="54" height="3" rx="1.5" fill="#B9C6B4"/>
+              <rect x="112" y="27" width="76" height="3" rx="1.5" fill="#E3DACB"/>
+              <rect x="112" y="34" width="64" height="3" rx="1.5" fill="#E3DACB"/>
+              <rect x="112" y="41" width="40" height="3" rx="1.5" fill="#E3DACB"/>
+              <rect x="196" y="38" width="6" height="3" rx="1.5" fill="#E8AEB7"/>
+            </g>
+
+            <!-- 책상 -->
+            <g>
+              <rect x="100" y="74" width="116" height="7" rx="3" fill="#E3D0B0"/>
+              <rect x="108" y="81" width="5" height="25" rx="2" fill="#DCC7A6"/>
+              <rect x="203" y="81" width="5" height="25" rx="2" fill="#DCC7A6"/>
+            </g>
+
+            <!-- 모아 -->
+            <g class="char">
+              <path d="M140 46c7 0 11 4.6 11 10.6v18c0 6-4 9-11 9s-11-3-11-9V56.6C129 50.6 133 46 140 46z" fill="#A9BCA5"/>
+              <circle cx="136" cy="58" r="1.7" fill="#3F4A3D"/><circle cx="144" cy="58" r="1.7" fill="#3F4A3D"/>
+              <path d="M138 63c1.4 1.5 3 1.5 4.4 0" stroke="#3F4A3D" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+              <rect x="134" y="68" width="12" height="8" rx="1.6" fill="#FBF6EC"/>
+              <rect x="136.5" y="70" width="7" height="1.4" rx="0.7" fill="#9EAE9A"/>
+              <rect x="136.5" y="72.8" width="5" height="1.4" rx="0.7" fill="#D6C9B8"/>
+            </g>
+
+            <!-- 서류 더미 -->
+            <g>
+              <rect x="170" y="70" width="38" height="5" rx="1.4" fill="#FFFFFF" stroke="#E3DACB"/>
+              <rect x="172" y="65" width="36" height="5" rx="1.4" fill="#FFFFFF" stroke="#E3DACB"/>
+              <rect x="174" y="60" width="34" height="5" rx="1.4" fill="#FFFFFF" stroke="#E3DACB"/>
+              <g class="paper-float">
+                <rect x="182" y="50" width="22" height="16" rx="2" fill="#FFFFFF" stroke="#DDD3C3"/>
+                <path d="M186 55h14M186 59h9" stroke="#CBD7C7" stroke-width="1.2" stroke-linecap="round"/>
+              </g>
+            </g>
+
+            <!-- 서류함 -->
+            <g>
+              <rect x="238" y="60" width="62" height="46" rx="4" fill="#EADCC4" stroke="#DCC9AB"/>
+              <rect x="243" y="65" width="52" height="13" rx="2" fill="#F8F1E4"/>
+              <rect x="243" y="82" width="52" height="13" rx="2" fill="#F8F1E4"/>
+              <rect x="262" y="70" width="14" height="2.4" rx="1.2" fill="#C9B79C"/>
+              <rect x="262" y="87" width="14" height="2.4" rx="1.2" fill="#C9B79C"/>
+              <rect x="250" y="64" width="26" height="13" rx="2" fill="#DCE6D8" transform="rotate(-6 263 70)"/>
+              <circle cx="250" cy="108" r="3" fill="#B9A88D"/>
+              <circle cx="288" cy="108" r="3" fill="#B9A88D"/>
+            </g>
+          </svg>
+        </button>
+
+        <button type="button" class="floor floor--1" data-floor="1" aria-haspopup="dialog">
+          <span class="floor__bar">
+            <span class="floor__no">1F</span>
+            <span class="floor__name">홍보·연락 데스크</span>
+            <span class="floor__stat">메일 <b id="floor1Count">0</b></span>
+          </span>
+          <svg class="floor__art" viewBox="0 0 320 124" role="img" aria-label="1층 홍보·연락 데스크. 홍보 도우미가 전화와 우편함을 살피고 있습니다.">
+            <rect width="320" height="124" fill="#FCF8F1"/>
+            <rect y="106" width="320" height="6" fill="#F4EBDD"/>
+            <rect y="112" width="320" height="12" fill="#EDE1CE"/>
+
+            <!-- 안내 표찰 -->
+            <g>
+              <rect x="96" y="16" width="88" height="20" rx="4" fill="#F1E7D7" stroke="#E0D3BE"/>
+              <text x="140" y="30" font-size="9" letter-spacing="2" fill="#7C8A78" text-anchor="middle" font-family="sans-serif">홍보 · 연락</text>
+            </g>
+
+            <!-- 화분 -->
+            <g>
+              <path d="M26 84h26l-4 22H30z" fill="#DDBEA6"/>
+              <path d="M39 84c0-12-6-18-14-20 1 12 6 18 14 20z" fill="#A9BCA5"/>
+              <path d="M39 84c0-14 6-20 15-22-1 13-7 20-15 22z" fill="#8FA089"/>
+              <path d="M39 84c0-9 2-16 2-22" stroke="#6E7F6B" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+            </g>
+
+            <!-- 카운터 -->
+            <g>
+              <rect x="80" y="64" width="172" height="8" rx="3" fill="#E6D3B4"/>
+              <rect x="84" y="72" width="164" height="34" rx="3" fill="#F1E5D2" stroke="#E1D1B8"/>
+              <rect x="96" y="80" width="60" height="18" rx="2" fill="#F8F0E3" stroke="#E7D9C2"/>
+              <rect x="168" y="80" width="68" height="18" rx="2" fill="#F8F0E3" stroke="#E7D9C2"/>
+            </g>
+
+            <!-- 전화기 -->
+            <g>
+              <rect x="96" y="56" width="26" height="8" rx="3" fill="#D9C6A9"/>
+              <rect x="99" y="50" width="20" height="8" rx="3.4" fill="#F7F0E4" stroke="#DCCDB6" transform="rotate(-6 109 54)"/>
+            </g>
+
+            <!-- 우편 트레이 -->
+            <g>
+              <rect x="196" y="56" width="44" height="8" rx="2" fill="#E4D3B8"/>
+              <rect class="envelope" x="204" y="44" width="22" height="14" rx="2" fill="#FFFFFF" stroke="#DED3C2"/>
+              <path class="envelope" d="M204 46l11 8 11-8" fill="none" stroke="#CBD7C7" stroke-width="1.2"/>
+            </g>
+
+            <!-- 소리 -->
+            <g class="char">
+              <path d="M152 34c7.5 0 12 5 12 11.5V64c0 6.5-4.5 9.5-12 9.5s-12-3-12-9.5V45.5C140 39 144.5 34 152 34z" fill="#DCAE97"/>
+              <circle cx="147.5" cy="48" r="1.8" fill="#4B3B33"/><circle cx="156.5" cy="48" r="1.8" fill="#4B3B33"/>
+              <path d="M149.5 54c1.6 1.6 3.4 1.6 5 0" stroke="#4B3B33" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+              <rect x="146" y="58" width="12" height="7" rx="1.6" fill="#FBF6EC"/>
+              <circle cx="150" cy="61.5" r="1.3" fill="#DCAE97"/>
+            </g>
+
+            <!-- 문 -->
+            <g>
+              <rect x="262" y="20" width="46" height="86" rx="4" fill="#F3E8D7" stroke="#E0D1BA"/>
+              <rect x="268" y="26" width="34" height="74" rx="3" fill="#FBF4E8" stroke="#E7D9C3"/>
+              <circle cx="294" cy="66" r="2.2" fill="#C9B79C"/>
+              <rect x="272" y="30" width="26" height="30" rx="2" fill="#F6EEDF"/>
+            </g>
+          </svg>
+        </button>
+
+        <div class="building__ground">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+
+      <p class="office-note">층을 누르면 그 층에서 맡은 일을 볼 수 있습니다.</p>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="화면 전환">
+    <button type="button" class="tab is-active" data-tab="dashboard" aria-current="page">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <rect x="4" y="4" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/>
+        <rect x="13" y="4" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/>
+        <rect x="4" y="13" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/>
+        <rect x="13" y="13" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      </svg>
+      <span>대시보드</span>
+    </button>
+    <button type="button" class="tab" data-tab="office">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <path d="M4 20V9l8-5 8 5v11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+        <path d="M9 20v-5h6v5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+        <path d="M3 20h18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+      </svg>
+      <span>우리 사무실</span>
+    </button>
+  </nav>
+</div>
+
+<!-- ───────────── 층 상세 시트 ───────────── -->
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet__scrim" id="sheetScrim"></div>
+  <div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet__handle" aria-hidden="true"></div>
+    <div class="sheet__head">
+      <h2 class="sheet__title" id="sheetTitle"></h2>
+      <button type="button" class="sheet__close" id="sheetClose" aria-label="닫기">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+    <p class="sheet__sub" id="sheetSub"></p>
+    <ul class="sheet__list" id="sheetList"></ul>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<noscript>
+  <div class="noscript">이 화면은 자바스크립트가 필요합니다. 브라우저 설정에서 자바스크립트를 켜 주세요.</div>
+</noscript>
+
+<script src="./app.js"></script>
+</body>
+</html>
