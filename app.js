@@ -20,7 +20,8 @@
     cooldownUntil: 0,
     lastFetch: 0,
     sheetOpen: false,
-    activeTab: 'dashboard'
+    sheetFloor: null,
+    activeTab: 'office'
   };
 
   var hiddenAt = 0;
@@ -155,6 +156,15 @@
       todo: remaining,
       todoTotal: (todos || []).length
     };
+  }
+
+  function isTodayItem(item, today) {
+    return scheduleState(item, today).phase === 'active';
+  }
+
+  function isDeadlineItem(item, today) {
+    var st = scheduleState(item, today);
+    return item.kind === 'deadline' && st.phase !== 'past';
   }
 
   /* ───────────── 할 일 저장 ───────────── */
@@ -351,65 +361,139 @@
     return computeCounts(state.data, state.todos, new Date());
   }
 
+  function setText(id, value) {
+    var node = document.getElementById(id);
+    if (node) node.textContent = String(value);
+  }
+
+  function shorten(text, max) {
+    var s = String(text || '');
+    if (s.length <= max) return s;
+    return s.slice(0, max - 1) + '…';
+  }
+
   function renderCounts() {
     var c = counts();
     setText('sumToday', c.today);
     setText('sumTodo', c.todo);
     setText('sumDeadline', c.deadline);
-    setText('offToday', c.today);
-    setText('offTodo', c.todo);
-    setText('floor3Count', c.today);
-    setText('floor3Todo', c.todo);
+    setText('floor4Count', c.today);
+    setText('floor3Count', state.data.mails.length);
     setText('floor2Count', c.todo);
-    setText('floor1Count', state.data.mails.length);
+    setText('floor1Count', c.deadline);
+    setText('todayMeta', c.today ? c.today + '건' : '');
+    setText('deadlineMeta', c.deadline ? c.deadline + '건' : '');
+    setText('mailMeta', state.data.mails.length ? state.data.mails.length + '건' : '');
     setText('todoProgress', c.todoTotal ? (c.todoTotal - c.todo) + ' / ' + c.todoTotal + ' 완료' : '');
     var pct = c.todoTotal ? Math.round(((c.todoTotal - c.todo) / c.todoTotal) * 100) : 0;
     var bar = document.getElementById('todoBar');
     if (bar) bar.style.width = pct + '%';
     var wrap = document.getElementById('todoBarWrap');
     if (wrap) wrap.setAttribute('aria-valuenow', String(pct));
+    renderFloorSubs();
     return c;
   }
 
-  function setText(id, value) {
-    var node = document.getElementById(id);
-    if (node) node.textContent = String(value);
+  function renderFloorSubs() {
+    var today = startOfDay(new Date());
+    var c = counts();
+
+    setText('floor4Sub', '오늘 일정 ' + c.today + '건 · 다가오는 마감 ' + c.deadline + '건');
+
+    var mails = state.data.mails;
+    setText('floor3Sub', mails.length
+      ? '중요 메일 ' + mails.length + '건 · ' + shorten(mails[0].subject || mails[0].from || '', 22)
+      : '확인할 메일이 없습니다');
+
+    var doneCount = c.todoTotal - c.todo;
+    setText('floor2Sub', '남은 할 일 ' + c.todo + '개 · 완료 ' + doneCount + '개');
+
+    var next = null;
+    sortSchedule(state.data.schedule, today).forEach(function (item) {
+      if (!next && isDeadlineItem(item, today)) next = item;
+    });
+    if (next) {
+      var st = scheduleState(next, today);
+      var when = st.phase === 'active' ? '오늘 마감' : 'D-' + st.toStart + ' 마감';
+      setText('floor1Sub', shorten(next.title || '', 20) + ' · ' + when);
+    } else {
+      setText('floor1Sub', '다가오는 마감이 없습니다');
+    }
   }
 
-  function renderSchedule() {
-    var ul = document.getElementById('scheduleList');
-    if (!ul) return;
-    ul.textContent = '';
+  function scheduleRow(item, today, compact) {
+    var st = scheduleState(item, today);
+    var li = el('li', 'sched__item');
+    if (compact) li.classList.add('sched__item--compact');
+    if (st.phase === 'active') li.classList.add('is-today');
+    if (st.phase === 'past') li.classList.add('is-past');
+
+    var date = el('div', 'sched__date');
+    date.appendChild(el('b', null, formatShort(st.start)));
+    date.appendChild(el('span', null, WEEK[st.start.getDay()] + '요일'));
+    li.appendChild(date);
+
+    var body = el('div', 'sched__body');
+    body.appendChild(el('p', 'sched__title', item.title || ''));
+    body.appendChild(el('p', 'sched__meta', rangeText(item, st)));
+    if (!compact && item.note) body.appendChild(el('p', 'sched__note', item.note));
+    li.appendChild(body);
+
+    var chip = el('span', 'sched__chip', chipText(item, st));
+    var extra = chipClass(item, st);
+    if (extra) chip.classList.add(extra);
+    li.appendChild(chip);
+
+    return li;
+  }
+
+  function renderSchedules() {
     var today = startOfDay(new Date());
-    var items = sortSchedule(state.data.schedule, today);
-    if (!items.length) {
-      ul.appendChild(el('li', 'empty', '예정된 일정이 없습니다.'));
-      return;
+    var todayList = document.getElementById('todayList');
+    var deadlineList = document.getElementById('deadlineList');
+    var upcomingList = document.getElementById('upcomingList');
+    var upcomingCard = document.getElementById('upcomingCard');
+
+    if (todayList) {
+      todayList.textContent = '';
+      var todays = state.data.schedule.filter(function (item) {
+        return isTodayItem(item, today);
+      });
+      if (!todays.length) {
+        todayList.appendChild(el('li', 'empty', '오늘 예정된 일정이 없습니다.'));
+      } else {
+        sortSchedule(todays, today).forEach(function (item) {
+          todayList.appendChild(scheduleRow(item, today));
+        });
+      }
     }
-    items.forEach(function (item) {
-      var st = scheduleState(item, today);
-      var li = el('li', 'sched__item');
-      if (st.phase === 'active') li.classList.add('is-today');
-      if (st.phase === 'past') li.classList.add('is-past');
 
-      var date = el('div', 'sched__date');
-      date.appendChild(el('b', null, formatShort(st.start)));
-      date.appendChild(el('span', null, WEEK[st.start.getDay()] + '요일'));
-      li.appendChild(date);
+    if (deadlineList) {
+      deadlineList.textContent = '';
+      var deadlines = state.data.schedule.filter(function (item) {
+        return isDeadlineItem(item, today);
+      });
+      if (!deadlines.length) {
+        deadlineList.appendChild(el('li', 'empty', '다가오는 마감이 없습니다.'));
+      } else {
+        sortSchedule(deadlines, today).forEach(function (item) {
+          deadlineList.appendChild(scheduleRow(item, today, true));
+        });
+      }
+    }
 
-      var body = el('div', 'sched__body');
-      body.appendChild(el('p', 'sched__title', item.title || ''));
-      body.appendChild(el('p', 'sched__meta', rangeText(item, st)));
-      if (item.note) body.appendChild(el('p', 'sched__note', item.note));
-      li.appendChild(body);
-
-      var chip = el('span', 'sched__chip', chipText(item, st));
-      var extra = chipClass(item, st);
-      if (extra) chip.classList.add(extra);
-      li.appendChild(chip);
-
-      ul.appendChild(li);
-    });
+    if (upcomingList && upcomingCard) {
+      upcomingList.textContent = '';
+      var upcoming = state.data.schedule.filter(function (item) {
+        var st = scheduleState(item, today);
+        return st.phase === 'upcoming' && item.kind !== 'deadline';
+      });
+      upcomingCard.hidden = !upcoming.length;
+      setText('upcomingMeta', upcoming.length ? upcoming.length + '건' : '');
+      sortSchedule(upcoming, today).forEach(function (item) {
+        upcomingList.appendChild(scheduleRow(item, today, true));
+      });
+    }
   }
 
   function renderTodos() {
@@ -434,7 +518,7 @@
 
       var box = el('span', 'todo__box');
       box.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">' +
-        '<path d="M5 12.4l4.3 4.3L19 7" fill="none" stroke="currentColor" stroke-width="2.4" ' +
+        '<path d="M5 12.4l4.3 4.3L19 7" fill="none" stroke="currentColor" stroke-width="2.6" ' +
         'stroke-linecap="round" stroke-linejoin="round"/></svg>';
       label.appendChild(box);
       label.appendChild(el('span', 'todo__text', t.text));
@@ -515,28 +599,36 @@
     if (note) note.textContent = state.data.meta.contactsNote || '';
   }
 
-  function renderStamp() {
-    var node = document.getElementById('stamp');
-    if (!node) return;
+  function renderStamps() {
     var parts = [];
     var updated = formatStamp(state.data.meta.updatedAt);
     if (updated) parts.push('불러온 내용 ' + updated);
     if (state.data.meta.source) parts.push(state.data.meta.source + '에서 갱신');
-    node.textContent = parts.join(' · ');
+    var text = parts.join(' · ');
+    ['stamp', 'stampSchedule', 'stampContents', 'stampCheck'].forEach(function (id) {
+      setText(id, text);
+    });
   }
 
   function renderAll() {
     if (!state.data) return;
     state.todos = mergeTodos(state.data.todos, state.store);
-    renderSchedule();
+    renderSchedules();
     renderTodos();
     renderMails();
     renderContacts();
-    renderStamp();
+    renderStamps();
     renderCounts();
   }
 
   /* ───────────── 층 상세 시트 ───────────── */
+
+  var FLOORS = {
+    '4': { no: '4F', name: '서류·일정', tab: 'schedule', jump: '일정 탭 열기' },
+    '3': { no: '3F', name: '콘텐츠', tab: 'contents', jump: '콘텐츠 탭 열기' },
+    '2': { no: '2F', name: '생활·체크', tab: 'check', jump: '체크 탭 열기' },
+    '1': { no: '1F', name: '공고·지원', tab: 'schedule', jump: '마감 일정 보기' }
+  };
 
   function sheetItem(dotClass, title, note, doneText) {
     var li = el('li');
@@ -550,53 +642,64 @@
   }
 
   function openSheet(floor) {
+    var conf = FLOORS[String(floor)];
     var list = document.getElementById('sheetList');
     var title = document.getElementById('sheetTitle');
     var sub = document.getElementById('sheetSub');
-    if (!list || !title || !sub) return;
+    var jump = document.getElementById('sheetJump');
+    if (!conf || !list || !title || !sub) return;
+
+    state.sheetFloor = String(floor);
     list.textContent = '';
     var today = startOfDay(new Date());
     var c = counts();
+    title.textContent = conf.no + ' · ' + conf.name;
 
-    if (floor === '3') {
-      title.textContent = '3층 · 일정·기획실';
+    if (floor === '4' || floor === 4) {
       sub.textContent = '오늘 일정 ' + c.today + '건 · 다가오는 마감 ' + c.deadline + '건';
-      sortSchedule(state.data.schedule, today).forEach(function (item) {
-        var st = scheduleState(item, today);
-        var dotClass = st.phase === 'active' ? 'dot--terra' : '';
-        list.appendChild(sheetItem(dotClass, item.title || '', rangeText(item, st)));
+      var todays = state.data.schedule.filter(function (item) { return isTodayItem(item, today); });
+      list.appendChild(el('li', 'sheet__label', '오늘 일정'));
+      if (!todays.length) list.appendChild(sheetItem('', '오늘 예정된 일정이 없습니다', ''));
+      sortSchedule(todays, today).forEach(function (item) {
+        list.appendChild(sheetItem('dot--terra', item.title || '', rangeText(item, scheduleState(item, today))));
       });
-    } else if (floor === '2') {
-      title.textContent = '2층 · 서류·강의실';
+      var soon = state.data.schedule.filter(function (item) { return isDeadlineItem(item, today); });
+      if (soon.length) {
+        list.appendChild(el('li', 'sheet__label', '다가오는 마감'));
+        sortSchedule(soon, today).forEach(function (item) {
+          list.appendChild(sheetItem('', item.title, rangeText(item, scheduleState(item, today))));
+        });
+      }
+    } else if (floor === '3' || floor === 3) {
+      sub.textContent = '중요 메일 ' + state.data.mails.length + '건 · 연락처 ' + state.data.contacts.length + '곳';
+      if (!state.data.mails.length) list.appendChild(sheetItem('', '확인할 메일이 없습니다', ''));
+      state.data.mails.forEach(function (m) {
+        list.appendChild(sheetItem('', m.from + ' — ' + (m.subject || ''), [m.org, formatMailDate(m.at)].filter(Boolean).join(' · ')));
+      });
+    } else if (floor === '2' || floor === 2) {
       var left = c.todo;
       sub.textContent = left ? '남은 할 일 ' + left + '개 · 완료 ' + (c.todoTotal - left) + '개' : '할 일을 모두 마쳤습니다';
+      if (!state.todos.length) list.appendChild(sheetItem('', '할 일이 없습니다', ''));
       state.todos.forEach(function (t) {
         list.appendChild(sheetItem(t.done ? 'dot--done' : '', t.text, t.done ? '완료' : '', t.done));
       });
-      var docs = state.data.schedule.filter(function (item) {
-        return item.kind === 'deadline' && scheduleState(item, today).phase !== 'past';
-      });
-      if (docs.length) {
-        list.appendChild(el('li', 'sheet__label', '서류 마감'));
-        docs.forEach(function (item) {
-          list.appendChild(sheetItem('dot--terra', item.title, rangeText(item, scheduleState(item, today))));
-        });
-      }
     } else {
-      title.textContent = '1층 · 홍보·연락 데스크';
-      sub.textContent = '확인한 메일 ' + state.data.mails.length + '건 · 연락처 ' + state.data.contacts.length + '곳';
-      list.appendChild(el('li', 'sheet__label', '최근 메일'));
-      state.data.mails.forEach(function (m) {
-        list.appendChild(sheetItem('', m.from + ' — ' + (m.subject || ''), [m.org, formatMailDate(m.at)].filter(Boolean).join(' · ')));
+      sub.textContent = '다가오는 마감 ' + c.deadline + '건 · 연락처 ' + state.data.contacts.length + '곳';
+      var deadlines = state.data.schedule.filter(function (item) { return isDeadlineItem(item, today); });
+      list.appendChild(el('li', 'sheet__label', '공고·지원 마감'));
+      if (!deadlines.length) list.appendChild(sheetItem('', '다가오는 마감이 없습니다', ''));
+      sortSchedule(deadlines, today).forEach(function (item) {
+        list.appendChild(sheetItem('dot--terra', item.title, rangeText(item, scheduleState(item, today))));
       });
       if (state.data.contacts.length) {
         list.appendChild(el('li', 'sheet__label', '연락처'));
         state.data.contacts.forEach(function (ct) {
-          var line = [ct.phone, ct.email].filter(Boolean).join(' · ');
-          list.appendChild(sheetItem('', ct.name, line));
+          list.appendChild(sheetItem('', ct.name, [ct.org, ct.phone, ct.email].filter(Boolean).join(' · ')));
         });
       }
     }
+
+    if (jump) jump.textContent = conf.jump;
 
     var sheet = document.getElementById('sheet');
     sheet.hidden = false;
@@ -611,9 +714,12 @@
     if (!sheet || sheet.hidden) return;
     sheet.classList.remove('is-open');
     state.sheetOpen = false;
+    var floor = state.sheetFloor;
+    state.sheetFloor = null;
     global.setTimeout(function () {
       if (!state.sheetOpen) sheet.hidden = true;
     }, 280);
+    return floor;
   }
 
   /* ───────────── 잠금 화면 ───────────── */
@@ -747,6 +853,7 @@
     var app = document.getElementById('app');
     renderAll();
     updateTodayLabel();
+    switchTab(state.activeTab || 'office');
     if (app) app.hidden = false;
     if (lock) {
       lock.classList.add('lock--out');
@@ -794,11 +901,18 @@
 
   /* ───────────── 탭 ───────────── */
 
+  var VIEWS = {
+    office: 'view-office',
+    schedule: 'view-schedule',
+    contents: 'view-contents',
+    check: 'view-check'
+  };
+
   function switchTab(tab) {
+    if (!VIEWS[tab]) tab = 'office';
     state.activeTab = tab;
-    var views = { dashboard: 'view-dashboard', office: 'view-office' };
-    Object.keys(views).forEach(function (key) {
-      var node = document.getElementById(views[key]);
+    Object.keys(VIEWS).forEach(function (key) {
+      var node = document.getElementById(VIEWS[key]);
       if (node) node.hidden = key !== tab;
     });
     var buttons = document.querySelectorAll('.tab');
@@ -903,10 +1017,26 @@
       });
     }
 
-    var floors = document.querySelectorAll('.floor');
-    for (var j = 0; j < floors.length; j += 1) {
-      floors[j].addEventListener('click', function (event) {
+    var badges = document.querySelectorAll('.floor-badge');
+    for (var j = 0; j < badges.length; j += 1) {
+      badges[j].addEventListener('click', function (event) {
         openSheet(event.currentTarget.getAttribute('data-floor'));
+      });
+    }
+
+    var cards = document.querySelectorAll('[data-jump]');
+    for (var k = 0; k < cards.length; k += 1) {
+      cards[k].addEventListener('click', function (event) {
+        switchTab(event.currentTarget.getAttribute('data-jump'));
+      });
+    }
+
+    var jumpBtn = document.getElementById('sheetJump');
+    if (jumpBtn) {
+      jumpBtn.addEventListener('click', function () {
+        var conf = state.sheetFloor ? FLOORS[state.sheetFloor] : null;
+        closeSheet();
+        if (conf) switchTab(conf.tab);
       });
     }
 
@@ -951,6 +1081,7 @@
     bindLock();
     bindApp();
     registerServiceWorker();
+    switchTab(state.activeTab);
 
     var env = null;
     try {
