@@ -5,8 +5,8 @@ var CACHE = 'mmh-shell-v2';
 var SHELL = [
   './',
   './index.html',
-  './style.css',
-  './app.js',
+  './style.css?v=2',
+  './app.js?v=2',
   './manifest.json',
   './office-building.webp',
   './icon.svg',
