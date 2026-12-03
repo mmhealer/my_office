@@ -14,7 +14,7 @@
     key: null,
     data: null,
     todos: [],
-    store: { done: {}, custom: [] },
+    store: { done: {}, custom: [], lastResetAt: '' },
     busy: false,
     failCount: 0,
     cooldownUntil: 0,
@@ -170,7 +170,7 @@
   /* ───────────── 할 일 저장 ───────────── */
 
   function emptyStore() {
-    return { done: {}, custom: [] };
+    return { done: {}, custom: [], lastResetAt: '' };
   }
 
   function loadStore() {
@@ -186,6 +186,7 @@
             return t && typeof t.id === 'string' && typeof t.text === 'string';
           });
         }
+        if (typeof parsed.lastResetAt === 'string') store.lastResetAt = parsed.lastResetAt;
       }
       return store;
     } catch (err) {
@@ -193,12 +194,29 @@
     }
   }
 
-  function saveStore() {
+  function saveStore(store) {
     try {
-      global.localStorage.setItem(TODO_KEY, JSON.stringify(state.store));
+      global.localStorage.setItem(TODO_KEY, JSON.stringify(store || state.store));
     } catch (err) {
       /* 저장 공간이 없으면 조용히 넘어갑니다. */
     }
+  }
+
+  /* 아침 6시에 할 일이 새로 올라오면(data.meta.todoResetAt 변경) 전날 체크해 둔
+     '한 일 체크'를 비웁니다. 체크한 직접 추가 할 일만 지우고, 체크하지 않은
+     직접 추가 할 일은 그대로 남깁니다. 이미 적용한 값이면 아무것도 하지 않습니다. */
+  function syncTodoReset(data, store) {
+    if (!data || !data.meta || !store) return false;
+    var stamp = data.meta.todoResetAt;
+    if (typeof stamp !== 'string' || !stamp) return false;
+    if (store.lastResetAt === stamp) return false;
+    store.custom = (store.custom || []).filter(function (t) {
+      return !(t && store.done[t.id]);
+    });
+    store.done = {};
+    store.lastResetAt = stamp;
+    saveStore(store);
+    return true;
   }
 
   function mergeTodos(dataTodos, store) {
@@ -794,13 +812,20 @@
     setPadDisabled(true);
     var entered = pinBuf;
     try {
-      var env = state.envelope || await fetchEnvelope();
+      var env = null;
+      try {
+        env = await fetchEnvelope();
+      } catch (fetchErr) {
+        env = state.envelope; /* 연결이 없으면 마지막으로 받아 둔 파일로 엽니다. */
+      }
+      if (!env) throw new Error('bad-envelope');
       state.envelope = env;
       var key = await deriveKey(entered, env);
       var data = normalizeData(await decryptWith(key, env));
       state.key = key;
       state.data = data;
       state.store = loadStore();
+      syncTodoReset(data, state.store);
       state.failCount = 0;
       state.lastFetch = Date.now();
       saveSession(key);
@@ -885,6 +910,7 @@
       var data = normalizeData(await decryptWith(state.key, env));
       state.envelope = env;
       state.data = data;
+      syncTodoReset(data, state.store);
       state.lastFetch = Date.now();
       renderAll();
       if (announce) toast('새로고침했습니다.');
@@ -1100,6 +1126,7 @@
         state.key = key;
         state.data = data;
         state.store = loadStore();
+        syncTodoReset(data, state.store);
         state.lastFetch = Date.now();
         enterApp();
         return;
@@ -1130,6 +1157,7 @@
     formatMailDate: formatMailDate,
     formatKoreanDate: formatKoreanDate,
     loadStore: loadStore,
+    syncTodoReset: syncTodoReset,
     b64ToBytes: b64ToBytes,
     bytesToB64: bytesToB64,
     state: state
